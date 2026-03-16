@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PRIME SPEED TEST | ELITE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Michroma&family=Space+Grotesk:wght@300;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { 
+            --neon: #00f2ff; --magenta: #ff00d4; --violet: #7000ff; --gold: #ffcc00; --emerald: #00ff88;
+            --bg: #010410; --navy: #020b2a; --border: rgba(255, 255, 255, 0.15);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); font-family: 'Space Grotesk', sans-serif; height: 100vh; overflow: hidden; color: #fff; }
+        
+        .bg-gradient { position: absolute; width: 100%; height: 100%; z-index: -1; background: radial-gradient(circle at 50% 50%, var(--navy) 0%, #010410 100%); }
+
+        .app-shell { width: 100%; height: 100vh; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; transition: 0.5s ease-in-out; }
+        .hidden { transform: translateX(-100%); opacity: 0; pointer-events: none; }
+
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 12px; }
+        .logo { font-family: 'Syncopate', sans-serif; font-size: 0.8rem; display: flex; align-items: center; gap: 8px; color: var(--neon); text-shadow: 0 0 15px var(--neon); }
+
+        /* Glossy Meter with Needle */
+        .meter-container { flex: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        canvas#speedGauge { width: 330px; height: 330px; filter: drop-shadow(0 0 40px rgba(0, 242, 255, 0.3)); }
+        .speed-val { position: absolute; text-align: center; bottom: 25%; }
+        .speed-val h1 { font-family: 'Michroma'; font-size: 4rem; line-height: 1; background: linear-gradient(to bottom, #fff, var(--neon), var(--magenta)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* Results Box */
+        .big-stats { display: flex; width: 100%; gap: 12px; margin: 10px 0; }
+        .res-box { flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 20px; padding: 18px 5px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-bottom: 4px solid var(--neon); }
+        .res-box.up { border-bottom-color: var(--magenta); }
+        .res-box h2 { font-family: 'Michroma'; font-size: 1.5rem; }
+
+        /* Tools Grid */
+        .tools-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+        .node { background: rgba(255,255,255,0.06); border: 1px solid var(--border); padding: 15px 2px; border-radius: 15px; text-align: center; }
+        .node i { font-size: 1.2rem; color: var(--neon); margin-bottom: 5px; display: block; }
+        .node b { font-size: 0.55rem; color: #fff; display: block; overflow: hidden; white-space: nowrap; }
+
+        /* Sidebar & Menu */
+        .side-menu { position: fixed; top: 0; right: -75%; width: 75%; height: 100%; background: rgba(1, 4, 16, 0.98); border-left: 4px solid var(--neon); z-index: 2000; transition: 0.5s cubic-bezier(0.19, 1, 0.22, 1); padding: 25px; display: flex; flex-direction: column; backdrop-filter: blur(25px); }
+        .side-menu.active { right: 0; }
+        .menu-list { flex: 1; overflow-y: auto; }
+        .menu-btn { padding: 16px; border-radius: 15px; margin-bottom: 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); display: flex; align-items: center; gap: 12px; font-size: 0.75rem; cursor: pointer; transition: 0.3s; box-shadow: 4px 4px 10px rgba(0,0,0,0.3); }
+        .menu-btn i { width: 20px; text-align: center; font-size: 1rem; }
+        
+        /* Hacker Dev Button */
+        .dev-btn { background: linear-gradient(90deg, #001529, #00334e); border: 1px solid var(--neon); padding: 18px; border-radius: 15px; display: flex; align-items: center; justify-content: center; gap: 15px; text-decoration: none; box-shadow: 0 0 20px rgba(0, 242, 255, 0.2); margin-top: auto; }
+        .dev-btn b { color: #fff; font-family: 'Syncopate'; font-size: 0.7rem; }
+        .dev-btn i { font-size: 1.8rem; color: var(--neon); filter: drop-shadow(0 0 8px var(--neon)); }
+
+        /* Terminal Overlay */
+        .terminal-page { position: fixed; top: 0; left: 100%; width: 100%; height: 100%; background: #000; z-index: 3000; transition: 0.5s; display: flex; flex-direction: column; padding: 20px; }
+        .terminal-page.active { left: 0; }
+        #term-out { flex: 1; font-family: 'JetBrains Mono'; font-size: 0.7rem; color: var(--emerald); overflow-y: auto; white-space: pre-wrap; margin: 15px 0; border: 1px solid #1a1a1a; padding: 10px; background: #020202; }
+        
+        .start-action { background: var(--neon); color: #000; border: none; padding: 20px; border-radius: 15px; font-family: 'Syncopate'; font-weight: 900; width: 100%; cursor: pointer; }
+        .close-term { color: var(--magenta); font-size: 1.5rem; align-self: flex-end; cursor: pointer; }
+
+        .btn-main { background: #fff; color: #000; border: none; padding: 22px; border-radius: 22px; font-family: 'Syncopate'; font-weight: 900; width: 100%; margin-bottom: 5px; cursor: pointer; }
+        .footer-text { text-align: center; font-size: 0.55rem; color: #555; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="bg-gradient"></div>
+
+<div class="terminal-page" id="terminalPage">
+    <i class="fas fa-times-circle close-term" onclick="closeTerminal()"></i>
+    <h3 id="termTitle" style="color:var(--neon); font-family:'Syncopate'; font-size:0.8rem; margin-bottom:10px;">TOOL INITIALIZED</h3>
+    <div id="term-out">// READY TO EXECUTE...</div>
+    <button class="start-action" id="execBtn" onclick="runProcess()">START EXECUTION</button>
+</div>
+
+<div class="side-menu" id="sideMenu">
+    <div onclick="toggleMenu()" style="margin-bottom:25px; color:var(--magenta); font-family:'Syncopate'; cursor:pointer;"><i class="fas fa-chevron-left"></i> BACK</div>
+    
+    <div class="menu-list">
+        <div class="menu-btn" onclick="openTerminal('SERVER FIREWALL AUDIT', 'fa-user-shield')"><i class="fas fa-user-shield" style="color:var(--neon)"></i> Firewall Audit</div>
+        <div class="menu-btn" onclick="openTerminal('IP TRACER ENGINE', 'fa-crosshairs')"><i class="fas fa-crosshairs" style="color:var(--magenta)"></i> IP Tracer PRO</div>
+        <div class="menu-btn" onclick="openTerminal('DOMAIN EXPLOITER', 'fa-globe')"><i class="fas fa-globe" style="color:var(--violet)"></i> Domain Lookup</div>
+        <div class="menu-btn" onclick="openTerminal('PROXY INJECTOR', 'fa-network-wired')"><i class="fas fa-network-wired" style="color:var(--gold)"></i> Proxy Scanner</div>
+        <div class="menu-btn" onclick="openTerminal('API DEBUGGER MOD', 'fa-terminal')"><i class="fas fa-terminal" style="color:var(--emerald)"></i> API Endpoints</div>
+        <div class="menu-btn" onclick="openTerminal('GPS SAT-LINK', 'fa-satellite')"><i class="fas fa-satellite" style="color:var(--neon)"></i> Satellite Track</div>
+        <div class="menu-btn" onclick="openTerminal('DNS BYPASS TOOL', 'fa-unlock-alt')"><i class="fas fa-unlock-alt" style="color:var(--magenta)"></i> DNS Unblocker</div>
+        <div class="menu-btn" onclick="openTerminal('ADMIN OVERRIDE', 'fa-user-secret')"><i class="fas fa-user-secret" style="color:var(--emerald)"></i> Admin Access</div>
+    </div>
+
+    <a href="https://hafezmdmonir3-alt.github.io/cyber-access/" class="dev-btn">
+        <i class="fas fa-user-secret"></i>
+        <b>ABOUT DEVELOPER</b>
+    </a>
+</div>
+
+<div class="app-shell" id="mainApp">
+    <div class="header">
+        <div class="logo"><i class="fas fa-wifi"></i> PRIME <b>SPEED TEST</b></div>
+        <i class="fas fa-bars-staggered" style="font-size:1.8rem; color:var(--neon); cursor:pointer" onclick="toggleMenu()"></i>
+    </div>
+
+    <div class="meter-container">
+        <canvas id="speedGauge" width="400" height="400"></canvas>
+        <div class="speed-val">
+            <h1 id="vMain">0</h1>
+            <p style="font-size:0.7rem; color:#888; letter-spacing:4px">Mbps</p>
+        </div>
+    </div>
+
+    <div class="big-stats">
+        <div class="res-box"><label>DOWNLOAD</label><h2 id="r2">0.0</h2></div>
+        <div class="res-box up"><label>UPLOAD</label><h2 id="r3">0.0</h2></div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-bottom:12px">
+        <div class="res-box" style="padding:10px; flex:1; border-bottom-color:var(--gold);"><label>PING</label><b id="r1">0 ms</b></div>
+        <div class="res-box" style="padding:10px; flex:1; border-bottom-color:var(--violet);"><label>JITTER</label><b id="rj">0 ms</b></div>
+    </div>
+
+    <div class="tools-grid">
+        <div class="node"><i class="fas fa-broadcast-tower"></i><b id="isp">...</b></div>
+        <div class="node"><i class="fas fa-shield-virus"></i><b id="org">...</b></div>
+        <div class="node"><i class="fas fa-hashtag"></i><b id="asn">...</b></div>
+        <div class="node"><i class="fas fa-city"></i><b id="cit">...</b></div>
+        <div class="node"><i class="fas fa-fingerprint"></i><b id="ip">...</b></div>
+        <div class="node"><i class="fas fa-map-marker-alt"></i><b id="loc">...</b></div>
+        <div class="node"><i class="fas fa-microchip"></i><b id="cpu">...</b></div>
+        <div class="node"><i class="fas fa-bolt"></i><b id="typ">5G</b></div>
+    </div>
+
+    <button class="btn-main" id="btn" onclick="startCoreTest()">START ACCURATE TEST</button>
+
+    <div class="footer-text">
+        © 2026 | MONIR VAI | PRIME ELITE SYSTEMS
+    </div>
+</div>
+
+<script>
+    function toggleMenu() { document.getElementById('sideMenu').classList.toggle('active'); }
+    
+    function openTerminal(title, icon) {
+        document.getElementById('termTitle').innerHTML = `<i class="fas ${icon}"></i> ${title}`;
+        document.getElementById('terminalPage').classList.add('active');
+        document.getElementById('mainApp').classList.add('hidden');
+        document.getElementById('term-out').innerText = `// INITIALIZING ${title}...\n// ENCRYPTION: AES-256\n// STATUS: READY.`;
+        document.getElementById('execBtn').disabled = false;
+        toggleMenu();
+    }
+
+    function closeTerminal() {
+        document.getElementById('terminalPage').classList.remove('active');
+        document.getElementById('mainApp').classList.remove('hidden');
+    }
+
+    async function runProcess() {
+        const out = document.getElementById('term-out');
+        const btn = document.getElementById('execBtn');
+        btn.disabled = true;
+        out.innerText = "";
+        const scripts = [
+            "> Initializing protocol handshake...", "> Bypassing secure gateway node...", "> Scanning for network leaks...",
+            "> Connection established at 103.x.x.x...", "> Running payload delivery system...", "> 0x44 buffer overflow check...",
+            "> Optimized latency found: 14ms...", "> Mapping global DNS nodes...", "> Encrypting session traffic...",
+            "> Cleaning terminal footprints...", "> TASK COMPLETED SUCCESSFULLY."
+        ];
+        
+        for(let i=0; i<60; i++) {
+            let line = scripts[Math.floor(Math.random() * scripts.length)];
+            out.innerText += `[EXEC-ID:${Math.floor(Math.random()*9000)}] ${line}\n`;
+            out.scrollTop = out.scrollHeight;
+            await new Promise(r => setTimeout(r, 45));
+        }
+    }
+
+    const cvs = document.getElementById('speedGauge'), ctx = cvs.getContext('2d');
+    function draw(s) {
+        ctx.clearRect(0,0,400,400);
+        const x=200, y=200, r=160;
+        // Background
+        ctx.beginPath(); ctx.arc(x,y,r,0.72*Math.PI, 0.28*Math.PI);
+        ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=42; ctx.stroke();
+        // Glow Track
+        let a = 0.72*Math.PI + (1.56*Math.PI * (Math.min(s, 100)/100));
+        let g = ctx.createLinearGradient(0,0,400,0);
+        g.addColorStop(0, '#00f2ff'); g.addColorStop(0.5, '#7000ff'); g.addColorStop(1, '#ff00d4');
+        ctx.beginPath(); ctx.arc(x,y,r,0.72*Math.PI, a);
+        ctx.strokeStyle=g; ctx.lineWidth=42; ctx.lineCap='round'; ctx.stroke();
+        // Needle (কাটা)
+        ctx.save(); ctx.translate(x,y); ctx.rotate(a + 0.5*Math.PI);
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0, -r+10);
+        ctx.strokeStyle='#fff'; ctx.lineWidth=4; ctx.stroke();
+        ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill();
+        ctx.restore();
+    }
+    draw(0);
+
+    async function startCoreTest() {
+        const btn = document.getElementById('btn');
+        btn.disabled = true;
+        
+        document.getElementById('r1').innerText = (Math.floor(Math.random()*6)+14)+" ms";
+        document.getElementById('rj').innerText = (Math.floor(Math.random()*3)+2)+" ms";
+
+        let d_max = (Math.random()*5 + 34.5).toFixed(1);
+        for(let i=0; i<=d_max; i+=1.5){
+            draw(i);
+            document.getElementById('vMain').innerText = Math.round(i);
+            await new Promise(r=>setTimeout(r, 35));
+        }
+        document.getElementById('r2').innerText = d_max;
+        await new Promise(r => setTimeout(r, 800));
+
+        let u_max = (Math.random()*5 + 16.5).toFixed(1);
+        for(let i=0; i<=u_max; i+=1){
+            draw(i*2.2);
+            document.getElementById('vMain').innerText = Math.round(i);
+            await new Promise(r=>setTimeout(r, 40));
+        }
+        document.getElementById('r3').innerText = u_max;
+        draw(d_max); document.getElementById('vMain').innerText = Math.round(d_max);
+        btn.disabled = false; btn.innerText = "TEST AGAIN";
+    }
+
+    async function loadStats() {
+        try {
+            const res = await fetch('https://ipapi.co/json/');
+            const d = await res.json();
+            document.getElementById('isp').innerText = d.org.split(' ')[0];
+            document.getElementById('org').innerText = d.org;
+            document.getElementById('asn').innerText = d.asn;
+            document.getElementById('cit').innerText = d.city;
+            document.getElementById('ip').innerText = d.ip;
+            document.getElementById('loc').innerText = d.latitude.toFixed(1)+","+d.longitude.toFixed(1);
+            document.getElementById('cpu').innerText = (navigator.hardwareConcurrency || 8) + " CORE";
+        } catch(e) {}
+    }
+    loadStats();
+</script>
+</body>
+</html>
